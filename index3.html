@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RideLink - Your Trusted Local Vanpooling Partner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --primary-blue: #0F4C81;
+            --secondary-blue: #1A6FB8;
+            --accent-orange: #F59E0B;
+            --accent-gold: #FBB040;
+            --dark-navy: #0A2540;
+            --text-dark: #1F2937;
+            --text-medium: #4B5563;
+            --text-light: #6B7280;
+            --background-light: #F9FAFB;
+            --background-white: #FFFFFF;
+            --border-light: #E5E7EB;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1);
+            --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.12);
+            --transition-fast: 0.2s ease;
+            --transition-normal: 0.3s ease;
+            --transition-slow: 0.5s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.7;
+            color: var(--text-dark);
+            background-color: var(--background-white);
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            line-height: 1.3;
+            color: var(--dark-navy);
+        }
+
+        h1 { font-size: clamp(2.5rem, 5vw, 4rem); }
+        h2 { font-size: clamp(2rem, 4vw, 3rem); }
+        h3 { font-size: clamp(1.5rem, 3vw, 2rem); }
+        h4 { font-size: clamp(1.25rem, 2.5vw, 1.5rem); }
+
+        p {
+            color: var(--text-medium);
+            font-size: 1.0625rem;
+            line-height: 1.75;
+        }
+
+        a {
+            color: var(--secondary-blue);
+            text-decoration: none;
+            transition: var(--transition-fast);
+        }
+
+        a:hover {
+            color: var(--accent-orange);
+        }
+
+        /* Header Styles */
+        .header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(15, 76, 129, 0.97);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            transition: var(--transition-normal);
+        }
+
+        .header.scrolled {
+            background: rgba(10, 37, 64, 0.98);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .header__container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header__logo-container {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+        }
+
+        .header__logo {
+            width: 140px;
+            height: auto;
+            transition: var(--transition-normal);
+            filter: brightness(1);
+        }
+
+        .header__logo:hover {
+            filter: brightness(1.1);
+            transform: scale(1.02);
+        }
+
+        .header__company-name {
+            color: var(--background-white);
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .header__nav-links {
+            display: flex;
+            gap: 2.5rem;
+            align-items: center;
+        }
+
+        .header__nav-links a {
+            color: var(--background-white);
+            font-weight: 500;
+            font-size: 0.9375rem;
+            letter-spacing: 0.3px;
+            position: relative;
+            padding: 0.5rem 0;
+            transition: var(--transition-fast);
+        }
+
+        .header__nav-links a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            background: var(--accent-orange);
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: var(--transition-normal);
+        }
+
+        .header__nav-links a:hover {
+            color: var(--accent-gold);
+        }
+
+        .header__nav-links a:hover::after {
+            width: 100%;
+        }
+
+        /* Mobile Menu Toggle */
+        .header__menu-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        .header__menu-toggle span {
+            width: 25px;
+            height: 3px;
+            background: var(--background-white);
+            border-radius: 2px;
+            transition: var(--transition-normal);
+        }
+
+        /* Hero Section */
+        .hero {
+            height: 85vh;
+            min-height: 600px;
+            background: linear-gradient(135deg, rgba(10, 37, 64, 0.45) 0%, rgba(15, 76, 129, 0.35) 100%), url('images/bg2.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex;
+            align-items: center;
+            text-align: left;
+            color: var(--background-white);
+            padding: 2rem;
+            margin-top: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 30% 50%, rgba(251, 176, 64, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .hero__content {
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero__title {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            margin-bottom: 1.5rem;
+            font-weight: 800;
+            text-shadow: 2px 4px 8px rgba(0, 0, 0, 0.3);
+            color: var(--background-white);
+            line-height: 1.1;
+            letter-spacing: -1px;
+        }
+
+        .hero__title span {
+            color: var(--accent-gold);
+        }
+
+        .hero__subtitle {
+            font-size: clamp(1.125rem, 2vw, 1.5rem);
+            margin-bottom: 2.5rem;
+            max-width: 700px;
+            text-shadow: 1px 2px 4px rgba(0, 0, 0, 0.3);
+            font-weight: 400;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        .hero__cta {
+            display: inline-block;
+            padding: 1rem 2.5rem;
+            background: linear-gradient(135deg, var(--accent-orange) 0%, var(--accent-gold) 100%);
+            color: var(--background-white);
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1.0625rem;
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
+            transition: var(--transition-normal);
+            border: none;
+            cursor: pointer;
+            text-transform: none;
+            letter-spacing: 0.3px;
+        }
+
+        .hero__cta:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(245, 158, 11, 0.45);
+            background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-orange) 100%);
+        }
+
+        /* Section Styles */
+        .section {
+            padding: 6rem 2.5rem;
+        }
+
+        .section--light {
+            background-color: var(--background-light);
+        }
+
+        .section__content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .section__title {
+            font-size: clamp(2rem, 4vw, 3rem);
+            color: var(--dark-navy);
+            margin-bottom: 1rem;
+            position: relative;
+            display: inline-block;
+            padding-bottom: 1rem;
+        }
+
+        .section__title::after {
+            content: "";
+            position: absolute;
+            width: 80px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-orange) 0%, var(--accent-gold) 100%);
+            bottom: 0;
+            left: 0;
+            border-radius: 2px;
+        }
+
+        .section__description {
+            font-size: 1.125rem;
+            color: var(--text-medium);
+            max-width: 800px;
+            margin-bottom: 3rem;
+            line-height: 1.8;
+        }
+
+        /* About Section */
+        .about__content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+            margin-top: 3rem;
+        }
+
+        .about__text h3 {
+            font-size: 1.75rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-blue);
+        }
+
+        .about__text p {
+            margin-bottom: 1.5rem;
+            font-size: 1.0625rem;
+            line-height: 1.8;
+        }
+
+        .about__image-container {
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow-xl);
+        }
+
+        .about__image {
+            width: 100%;
+            height: auto;
+            display: block;
+            transition: var(--transition-slow);
+        }
+
+        .about__image-container:hover .about__image {
+            transform: scale(1.05);
+        }
+
+        .about__highlight {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, var(--secondary-blue) 100%);
+            padding: 2.5rem;
+            border-radius: 12px;
+            color: var(--background-white);
+            margin-top: 2rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .about__brochure-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--accent-orange) 0%, var(--accent-gold) 100%);
+            color: var(--background-white);
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition-normal);
+            margin: 1.5rem 0;
+            border: none;
+            cursor: pointer;
+        }
+
+        .about__brochure-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+            background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-orange) 100%);
+        }
+
+        .about__brochure-btn svg {
+            flex-shrink: 0;
+        }
+
+        .about__highlight h4 {
+            color: var(--accent-gold);
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .about__highlight p {
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        /* Fleet Section */
+        .fleet__grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 3rem;
+            margin-top: 3rem;
+        }
+
+        .fleet__card {
+            background: var(--background-white);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition-normal);
+            border: 1px solid var(--border-light);
+        }
+
+        .fleet__card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-xl);
+        }
+
+        .fleet__image-container {
+            width: 100%;
+            height: 280px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .fleet__image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: var(--transition-slow);
+        }
+
+        .fleet__card:hover .fleet__image {
+            transform: scale(1.08);
+        }
+
+        .fleet__content {
+            padding: 2rem;
+        }
+
+        .fleet__title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary-blue);
+        }
+
+        .fleet__description {
+            color: var(--text-medium);
+            margin-bottom: 1.5rem;
+            line-height: 1.7;
+        }
+
+        .fleet__features {
+            list-style: none;
+        }
+
+        .fleet__features li {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-medium);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.9375rem;
+        }
+
+        .fleet__features li:last-child {
+            border-bottom: none;
+        }
+
+        .fleet__features li::before {
+            content: "✓";
+            color: var(--accent-orange);
+            font-weight: 700;
+            font-size: 1.125rem;
+        }
+
+        /* Services Section */
+        .services__intro {
+            max-width: 900px;
+            margin-bottom: 4rem;
+        }
+
+        .services__grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2.5rem;
+            margin-bottom: 4rem;
+        }
+
+        .services__card {
+            background: var(--background-white);
+            padding: 2.5rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow-md);
+            transition: var(--transition-normal);
+            border: 1px solid var(--border-light);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .services__card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-orange) 0%, var(--accent-gold) 100%);
+            transform: scaleX(0);
+            transition: var(--transition-normal);
+        }
+
+        .services__card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .services__card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .services__card-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary-blue);
+        }
+
+        .services__card p {
+            color: var(--text-medium);
+            line-height: 1.7;
+        }
+
+        /* Routes Section */
+        .services__subsection {
+            margin-top: 5rem;
+        }
+
+        .services__subsection-title {
+            font-size: 2rem;
+            margin-bottom: 2rem;
+            color: var(--dark-navy);
+            position: relative;
+            padding-bottom: 1rem;
+        }
+
+        .services__subsection-title::after {
+            content: "";
+            position: absolute;
+            width: 60px;
+            height: 3px;
+            background: var(--accent-orange);
+            bottom: 0;
+            left: 0;
+            border-radius: 2px;
+        }
+
+        .routes__container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .routes__card {
+            background: var(--background-white);
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: var(--shadow-sm);
+            border: 2px solid var(--border-light);
+            transition: var(--transition-normal);
+        }
+
+        .routes__card:hover {
+            border-color: var(--secondary-blue);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .routes__icon {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #EBF8FF 0%, #DBEAFE 100%);
+            border-radius: 8px;
+        }
+
+        .routes__details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .routes__from,
+        .routes__to {
+            font-weight: 600;
+            color: var(--dark-navy);
+            font-size: 0.9375rem;
+        }
+
+        .routes__from {
+            color: var(--text-dark);
+        }
+
+        .routes__to {
+            color: var(--secondary-blue);
+        }
+
+        .routes__arrows {
+            color: var(--accent-orange);
+            display: flex;
+            align-items: center;
+            margin: 0.25rem 0;
+        }
+
+        .routes__note {
+            background: linear-gradient(135deg, #EBF8FF 0%, #DBEAFE 100%);
+            padding: 2rem;
+            border-radius: 12px;
+            display: flex;
+            gap: 1.5rem;
+            align-items: flex-start;
+            border-left: 4px solid var(--secondary-blue);
+            margin-top: 2rem;
+        }
+
+        .routes__note-icon {
+            flex-shrink: 0;
+        }
+
+        .routes__note p {
+            margin: 0;
+            color: var(--text-dark);
+        }
+
+        /* Map Styles */
+        #map {
+            height: 550px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            margin-top: 2rem;
+        }
+
+        /* Warranty Section */
+        .warranty {
+            background: linear-gradient(135deg, var(--background-light) 0%, var(--background-white) 100%);
+        }
+
+        .warranty__list {
+            display: grid;
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .warranty__item {
+            display: flex;
+            gap: 1.5rem;
+            align-items: flex-start;
+            background: var(--background-white);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid var(--accent-orange);
+            transition: var(--transition-normal);
+        }
+
+        .warranty__item:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateX(8px);
+        }
+
+        .warranty__icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--accent-orange) 0%, var(--accent-gold) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--background-white);
+            flex-shrink: 0;
+        }
+
+        .warranty__item-title {
+            font-size: 1.375rem;
+            margin-bottom: 0.75rem;
+            color: var(--primary-blue);
+        }
+
+        .warranty__item p {
+            color: var(--text-medium);
+            margin: 0;
+        }
+
+        /* Contact Section */
+        .contact {
+            background: var(--dark-navy);
+            color: var(--background-white);
+        }
+
+        .contact .section__title {
+            color: var(--background-white);
+        }
+
+        .contact__container {
+            margin-top: 3rem;
+            text-align: center;
+        }
+
+        .contact__info {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 3rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .contact__info-title {
+            font-size: 1.75rem;
+            margin-bottom: 1rem;
+            color: var(--accent-gold);
+        }
+
+        .contact__info a {
+            color: var(--accent-gold);
+            font-size: 1.25rem;
+            font-weight: 500;
+            transition: var(--transition-fast);
+        }
+
+        .contact__info a:hover {
+            color: var(--background-white);
+        }
+
+        /* Footer */
+        .footer {
+            background: #0A1929;
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+            padding: 2.5rem 2rem;
+            font-size: 0.9375rem;
+        }
+
+        .footer p {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .header__container {
+                padding: 1rem 2rem;
+            }
+
+            .about__content {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+
+            .fleet__grid {
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                gap: 2rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header__nav-links {
+                position: fixed;
+                top: 80px;
+                left: -100%;
+                width: 100%;
+                height: calc(100vh - 80px);
+                background: rgba(10, 37, 64, 0.98);
+                flex-direction: column;
+                justify-content: flex-start;
+                padding: 3rem 2rem;
+                gap: 2rem;
+                transition: var(--transition-normal);
+                backdrop-filter: blur(10px);
+            }
+
+            .header__nav-links.active {
+                left: 0;
+            }
+
+            .header__menu-toggle {
+                display: flex;
+            }
+
+            .header__menu-toggle.active span:nth-child(1) {
+                transform: rotate(45deg) translate(8px, 8px);
+            }
+
+            .header__menu-toggle.active span:nth-child(2) {
+                opacity: 0;
+            }
+
+            .header__menu-toggle.active span:nth-child(3) {
+                transform: rotate(-45deg) translate(7px, -7px);
+            }
+
+            .hero {
+                height: auto;
+                min-height: 500px;
+                padding: 4rem 1.5rem;
+                margin-top: 80px;
+            }
+
+            .section {
+                padding: 4rem 1.5rem;
+            }
+
+            .services__grid,
+            .fleet__grid,
+            .routes__container {
+                grid-template-columns: 1fr;
+            }
+
+            #map {
+                height: 400px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header__company-name {
+                font-size: 1.25rem;
+            }
+
+            .header__logo {
+                width: 100px;
+            }
+
+            .hero__title {
+                font-size: 2rem;
+            }
+
+            .hero__subtitle {
+                font-size: 1rem;
+            }
+
+            .section__title {
+                font-size: 1.75rem;
+            }
+
+            .services__card,
+            .warranty__item {
+                padding: 1.5rem;
+            }
+        }
+
+        /* Scroll Reveal Animation */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <header class="header" id="header">
+        <div class="header__container">
+            <div class="header__logo-container">
+                <img src="images/logo_new.jpg" alt="RideLink Logo" class="header__logo">
+                <span class="header__company-name">Sympawthy LLC</span>
+            </div>
+            <nav class="header__nav-links" id="navLinks">
+                <a href="#about">About</a>
+                <a href="#fleet">Fleet</a>
+                <a href="#services">Services</a>
+                <a href="#warranty">Warranty</a>
+                <a href="#contact">Contact</a>
+            </nav>
+            <div class="header__menu-toggle" id="menuToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero__content">
+            <h1 class="hero__title">Your Trusted <span>Vanpooling</span> Partner</h1>
+            <p class="hero__subtitle">Professional, reliable transportation services for the DMV area with modern hybrid vehicles and veteran-owned excellence.</p>
+            <a href="#contact" class="hero__cta">Get Started Today</a>
+        </div>
+    </section>
+
+    <section id="about" class="section reveal">
+        <div class="section__content">
+            <h2 class="section__title">About RideLink</h2>
+            <p class="section__description">RideLink, operated by Sympawthy LLC, is a veteran-owned vanpooling service dedicated to providing reliable, comfortable, and eco-friendly transportation for commuters in the DC, Maryland, and Virginia area.</p>
+            
+            <div class="about__content">
+                <div class="about__text">
+                    <h3>Our Mission</h3>
+                    <p>We believe commuting should be stress-free, affordable, and sustainable. Our mission is to transform your daily commute into a productive and comfortable experience while reducing traffic congestion and environmental impact.</p>
+                    
+                    <p>With a focus on service quality and customer satisfaction, we bring military precision and dedication to civilian transportation, ensuring every ride meets the highest standards.</p>
+                    
+                    <a href="Sympawthy Vanpool 1-page.pdf" class="about__brochure-btn" download>
+                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="12" y1="18" x2="12" y2="12"></line>
+                            <line x1="9" y1="15" x2="12" y2="18"></line>
+                            <line x1="15" y1="15" x2="12" y2="18"></line>
+                        </svg>
+                        Download Our Brochure
+                    </a>
+                    
+                    <div class="about__highlight">
+                        <h4>Why Choose RideLink?</h4>
+                        <p>Veteran-owned and operated, we bring discipline, reliability, and commitment to excellence in everything we do. Our modern hybrid fleet and comprehensive service guarantee make us the preferred choice for DMV commuters.</p>
+                    </div>
+                </div>
+                
+                <div class="about__image-container">
+                    <img src="images/people2.png" alt="Professional Transportation" class="about__image">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="fleet" class="section section--light reveal">
+        <div class="section__content">
+            <h2 class="section__title">Our Modern Fleet</h2>
+            <p class="section__description">Experience comfort and efficiency with our state-of-the-art hybrid vehicles designed for the modern commuter.</p>
+            
+            <div class="fleet__grid">
+                <div class="fleet__card">
+                    <div class="fleet__image-container">
+                        <img src="images/sienna.png" alt="Toyota Sienna Hybrid" class="fleet__image">
+                    </div>
+                    <div class="fleet__content">
+                        <h3 class="fleet__title">Toyota Sienna Hybrid</h3>
+                        <p class="fleet__description">Our flagship vehicle combines luxury, space, and exceptional fuel efficiency for your daily commute.</p>
+                        <ul class="fleet__features">
+                            <li>Hybrid electric powertrain</li>
+                            <li>Spacious 7-8 passenger seating</li>
+                            <li>Premium comfort features</li>
+                            <li>Advanced safety systems</li>
+                            <li>Eco-friendly operation</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="fleet__card">
+                    <div class="fleet__image-container">
+                        <img src="images/veteran.jpg" alt="Veteran Owned" class="fleet__image">
+                    </div>
+                    <div class="fleet__content">
+                        <h3 class="fleet__title">Veteran-Owned Excellence</h3>
+                        <p class="fleet__description">Supporting those who served while delivering unmatched reliability and professionalism.</p>
+                        <ul class="fleet__features">
+                            <li>Military precision and discipline</li>
+                            <li>Commitment to punctuality</li>
+                            <li>Professional service standards</li>
+                            <li>Community-focused operations</li>
+                            <li>Trusted local business</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="services" class="section reveal">
+        <div class="section__content">
+            <div class="services__intro">
+                <h2 class="section__title">Our Services</h2>
+                <p class="section__description">Comprehensive vanpooling solutions tailored to meet your commuting needs throughout the DMV area.</p>
+            </div>
+            
+            <div class="services__grid">
+                <div class="services__card">
+                    <h3 class="services__card-title">DMV Area Coverage</h3>
+                    <p>Comprehensive service throughout DC, Maryland, and Virginia, with expert knowledge of federal office locations and commuter routes.</p>
+                </div>
+                <div class="services__card">
+                    <h3 class="services__card-title">Modern Hybrid Fleet</h3>
+                    <p>Travel in comfort with our updated fleet of Toyota Sienna hybrid vans, offering a luxurious ride with outstanding fuel efficiency.</p>
+                </div>
+                <div class="services__card">
+                    <h3 class="services__card-title">Veteran-Owned</h3>
+                    <p>Support a business led by those who served, bringing military precision to civilian transportation.</p>
+                </div>
+            </div>
+
+            <div class="services__subsection">
+                <h3 class="services__subsection-title">Popular Routes</h3>
+                <div class="routes__container">
+                    <div class="routes__card">
+                        <div class="routes__icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1A6FB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </div>
+                        <div class="routes__details">
+                            <span class="routes__from">Clarksville, MD</span>
+                            <span class="routes__arrows">
+                                <svg viewBox="0 0 24 24" width="20" height="20" stroke="#F59E0B" stroke-width="2" fill="none">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </span>
+                            <span class="routes__to">White Oak Campus</span>
+                        </div>
+                    </div>
+                    <div class="routes__card">
+                        <div class="routes__icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1A6FB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </div>
+                        <div class="routes__details">
+                            <span class="routes__from">Ellicott City, MD</span>
+                            <span class="routes__arrows">
+                                <svg viewBox="0 0 24 24" width="20" height="20" stroke="#F59E0B" stroke-width="2" fill="none">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </span>
+                            <span class="routes__to">White Oak Campus</span>
+                        </div>
+                    </div>
+                    <div class="routes__card">
+                        <div class="routes__icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1A6FB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </div>
+                        <div class="routes__details">
+                            <span class="routes__from">Clarksburg, MD</span>
+                            <span class="routes__arrows">
+                                <svg viewBox="0 0 24 24" width="20" height="20" stroke="#F59E0B" stroke-width="2" fill="none">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </span>
+                            <span class="routes__to">White Oak Campus</span>
+                        </div>
+                    </div>
+                    <div class="routes__card">
+                        <div class="routes__icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1A6FB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </div>
+                        <div class="routes__details">
+                            <span class="routes__from">Greenbelt, MD</span>
+                            <span class="routes__arrows">
+                                <svg viewBox="0 0 24 24" width="20" height="20" stroke="#F59E0B" stroke-width="2" fill="none">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </span>
+                            <span class="routes__to">Catonsville, MD</span>
+                        </div>
+                    </div>
+                    <div class="routes__card">
+                        <div class="routes__icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1A6FB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 18l6-6-6-6"/>
+                            </svg>
+                        </div>
+                        <div class="routes__details">
+                            <span class="routes__from">Columbia, MD</span>
+                            <span class="routes__arrows">
+                                <svg viewBox="0 0 24 24" width="20" height="20" stroke="#F59E0B" stroke-width="2" fill="none">
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                    <polyline points="12 5 19 12 12 19"></polyline>
+                                </svg>
+                            </span>
+                            <span class="routes__to">Suitland Federal Center</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="routes__note">
+                    <div class="routes__note-icon">
+                        <svg viewBox="0 0 24 24" width="28" height="28" stroke="#1A6FB8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                    </div>
+                    <p>Customers can request custom routes as needed. Contact us for a personalized quote for your specific commuting needs.</p>
+                </div>
+            </div>
+
+            <div class="services__subsection">
+                <h3 class="services__subsection-title">Service Area Map</h3>
+                <div id="map"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="warranty" class="section warranty reveal">
+        <div class="section__content">
+            <h2 class="section__title">Worry-Free Warranty Program</h2>
+            <p class="section__description">Your peace of mind is our priority. Our comprehensive warranty program ensures reliable, hassle-free service every day.</p>
+            
+            <div class="warranty__list">
+                <div class="warranty__item">
+                    <div class="warranty__icon">✓</div>
+                    <div>
+                        <h3 class="warranty__item-title">Comprehensive Maintenance</h3>
+                        <p>We take full responsibility for vehicle maintenance, ensuring that all RideLink vans are in top condition.</p>
+                    </div>
+                </div>
+                <div class="warranty__item">
+                    <div class="warranty__icon">✓</div>
+                    <div>
+                        <h3 class="warranty__item-title">Roadside Assistance</h3>
+                        <p>24/7 on-call assistance to help you get back on the road safely, no matter when you need us.</p>
+                    </div>
+                </div>
+                <div class="warranty__item">
+                    <div class="warranty__icon">✓</div>
+                    <div>
+                        <h3 class="warranty__item-title">Vehicle Loan Service</h3>
+                        <p>Temporary replacement vehicles at no additional cost to keep your commute uninterrupted.</p>
+                    </div>
+                </div>
+                <div class="warranty__item">
+                    <div class="warranty__icon">✓</div>
+                    <div>
+                        <h3 class="warranty__item-title">Guaranteed Home Service</h3>
+                        <p>Up to two emergency rides home per month, in addition to Commuter Connections' program.</p>
+                    </div>
+                </div>
+                <div class="warranty__item">
+                    <div class="warranty__icon">✓</div>
+                    <div>
+                        <h3 class="warranty__item-title">Scheduled Cleaning</h3>
+                        <p>Regular deep cleaning and sanitizing of each van for a safe and pleasant environment.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" class="section contact reveal">
+        <div class="section__content">
+            <h2 class="section__title">Contact Us</h2>
+            <div class="contact__container">
+                <div class="contact__info">
+                    <h3 class="contact__info-title">Get In Touch</h3>
+                    <p><a href="mailto:info@sympawthyllc.com">info@sympawthyllc.com</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <p>© 2025 RideLink - Sympawthy LLC. All rights reserved.</p>
+    </footer>
+
+    <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+        // Header scroll effect
+        const header = document.getElementById('header');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+
+        // Mobile menu toggle
+        const menuToggle = document.getElementById('menuToggle');
+        const navLinks = document.getElementById('navLinks');
+
+        menuToggle.addEventListener('click', () => {
+            menuToggle.classList.toggle('active');
+            navLinks.classList.toggle('active');
+        });
+
+        // Close mobile menu when clicking a link
+        navLinks.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                menuToggle.classList.remove('active');
+                navLinks.classList.remove('active');
+            });
+        });
+
+        // Scroll reveal animation
+        const revealElements = document.querySelectorAll('.reveal');
+        
+        const revealOnScroll = () => {
+            const windowHeight = window.innerHeight;
+            revealElements.forEach(element => {
+                const elementTop = element.getBoundingClientRect().top;
+                const revealPoint = 100;
+                
+                if (elementTop < windowHeight - revealPoint) {
+                    element.classList.add('active');
+                }
+            });
+        };
+
+        window.addEventListener('scroll', revealOnScroll);
+        revealOnScroll(); // Initial check
+
+        // Initialize map
+        var map = L.map('map').setView([39.2, -76.8], 9);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        var zipcodeData = [
+            { id: "21784", value: 1*7, latitude: 39.40087, longitude: -76.9726 },
+            { id: "20723", value: 2*6, latitude: 39.13664, longitude: -76.86647 },
+            { id: "21042", value: 2*6, latitude: 39.27105, longitude: -76.8924 },
+            { id: "21044", value: 6*6, latitude: 39.21047, longitude: -76.88353 },
+            { id: "20871", value: 5*6, latitude: 39.2592, longitude: -77.28187 },
+            { id: "20773", value: 1*7, latitude: 38.8200, longitude: -76.7500 },
+            { id: "21075", value: 1*6, latitude: 39.20414, longitude: -76.75301 },
+            { id: "20878", value: 2*6, latitude: 39.11376, longitude: -77.24781 },
+            { id: "20841", value: 1*6, latitude: 39.1858, longitude: -77.32581 },
+            { id: "20850", value: 3*7, latitude: 39.0908, longitude: -77.1809 },
+            { id: "20854", value: 1*6, latitude: 39.03413, longitude: -77.22149 },
+            { id: "21704", value: 2*6, latitude: 39.3506, longitude: -77.3735 },
+            { id: "21009", value: 1*7, latitude: 39.47032, longitude: -76.29378 },
+            { id: "20817", value: 2*6, latitude: 38.99809, longitude: -77.14919 },
+            { id: "08810", value: 1*6, latitude: 40.3471, longitude: -74.5491 },
+            { id: "22183", value: 2*7, latitude: 38.9000, longitude: -77.2700 },
+            { id: "21250", value: 3*7, latitude: 39.3773, longitude: -76.6047 },
+            { id: "20746", value: 2*7, latitude: 38.8462, longitude: -76.8719 },
+            { id: "20993", value: 5*7, latitude: 39.0458, longitude: -76.9917 },
+            { id: "20770", value: 2*7, latitude: 38.9684, longitude: -76.9258 },
+            { id: "21228", value: 4*6, latitude: 39.2848, longitude: -76.7347 }
+        ];
+
+        zipcodeData.forEach(function (item) {
+            L.circleMarker([item.latitude, item.longitude], {
+                radius: item.value * 0.53,
+                color: 'green',
+                fillColor: '#39FF14',
+                fillOpacity: 0.4,
+                weight: 2
+            }).addTo(map).bindPopup('Zipcode:' + item.id);
+        });
+
+        // White Oak Campus marker
+        L.marker([39.0483, -76.9917]).addTo(map)
+            .bindPopup('<b>White Oak Campus</b><br>Primary Destination')
+            .openPopup();
+    </script>
+</body>
+</html>
