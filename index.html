@@ -131,6 +131,15 @@
             font-family: 'Poppins', sans-serif;
         }
 
+        .header__tagline {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.6875rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            line-height: 1.4;
+            text-transform: uppercase;
+        }
+
         .header__nav-links {
             display: flex;
             gap: 2.5rem;
@@ -870,8 +879,11 @@
     <header class="header" id="header">
         <div class="header__container">
             <div class="header__logo-container">
-                <img src="images/logo_new.jpg" alt="RideLink Logo" class="header__logo">
-                <span class="header__company-name">Sympawthy LLC</span>
+                <img src="images/paw_logo.png" alt="Sympawthy LLC logo" class="header__logo">
+                <div>
+                    <span class="header__company-name">Sympawthy LLC</span>
+                    <p class="header__tagline">Locally Owned • Veteran-Owned • Eco-Friendly Hybrid Fleet</p>
+                </div>
             </div>
             <nav class="header__nav-links" id="navLinks">
                 <a href="#about">About</a>
