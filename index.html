@@ -99,45 +99,55 @@
         .header__container {
             max-width: 1400px;
             margin: 0 auto;
-            padding: 1rem 2.5rem;
+            padding: 0.5rem 2.5rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
 
-        .header__logo-container {
+        .brand {
             display: flex;
             align-items: center;
-            gap: 1.25rem;
+            gap: 16px;
         }
 
-        .header__logo {
-            width: 140px;
+        .brand > div {
+            min-width: 0;
+        }
+
+        .brand-logo {
+            width: 100px;
             height: auto;
+            flex-shrink: 0;
             transition: var(--transition-normal);
             filter: brightness(1);
         }
 
-        .header__logo:hover {
+        .brand-logo:hover {
             filter: brightness(1.1);
             transform: scale(1.02);
         }
 
-        .header__company-name {
-            color: var(--background-white);
-            font-size: 1.75rem;
+        .brand-name {
+            color: #FFFFFF;
+            font-size: clamp(22px, 3vw, 36px);
             font-weight: 700;
-            letter-spacing: -0.5px;
             font-family: 'Poppins', sans-serif;
+            line-height: 1.15;
         }
 
-        .header__tagline {
-            color: rgba(255, 255, 255, 0.9);
-            font-size: 0.6875rem;
-            font-weight: 600;
-            letter-spacing: 0.04em;
+        .brand-tagline {
+            color: #E2E8F0;
+            font-size: 14px;
+            font-weight: 500;
             line-height: 1.4;
-            text-transform: uppercase;
+        }
+
+        .brand-eco {
+            color: #86EFAC;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.4;
         }
 
         .header__nav-links {
@@ -206,7 +216,7 @@
             text-align: left;
             color: var(--background-white);
             padding: 2rem;
-            margin-top: 80px;
+            margin-top: 88px;
             position: relative;
             overflow: hidden;
         }
@@ -763,7 +773,7 @@
         /* Responsive Design */
         @media (max-width: 1024px) {
             .header__container {
-                padding: 1rem 2rem;
+                padding: 0.5rem 2rem;
             }
 
             .about__content {
@@ -780,10 +790,10 @@
         @media (max-width: 768px) {
             .header__nav-links {
                 position: fixed;
-                top: 80px;
+                top: 88px;
                 left: -100%;
                 width: 100%;
-                height: calc(100vh - 80px);
+                height: calc(100vh - 88px);
                 background: rgba(10, 37, 64, 0.98);
                 flex-direction: column;
                 justify-content: flex-start;
@@ -817,7 +827,7 @@
                 height: auto;
                 min-height: 500px;
                 padding: 4rem 1.5rem;
-                margin-top: 80px;
+                margin-top: 88px;
             }
 
             .section {
@@ -836,12 +846,34 @@
         }
 
         @media (max-width: 480px) {
-            .header__company-name {
-                font-size: 1.25rem;
+            .header__container {
+                padding: 0.5rem 1rem;
             }
 
-            .header__logo {
-                width: 100px;
+            .brand {
+                gap: 12px;
+            }
+
+            .brand-logo {
+                width: 72px;
+            }
+
+            .brand-name {
+                font-size: 18px;
+            }
+
+            .brand-tagline,
+            .brand-eco {
+                font-size: 11px;
+            }
+
+            .header__nav-links {
+                top: 68px;
+                height: calc(100vh - 68px);
+            }
+
+            .hero {
+                margin-top: 68px;
             }
 
             .hero__title {
@@ -878,11 +910,12 @@
 <body>
     <header class="header" id="header">
         <div class="header__container">
-            <div class="header__logo-container">
-                <img src="images/paw_logo.png" alt="Sympawthy LLC logo" class="header__logo">
+            <div class="brand">
+                <img src="/images/sympawthy-logo.svg" alt="Sympawthy logo" class="brand-logo">
                 <div>
-                    <span class="header__company-name">Sympawthy LLC</span>
-                    <p class="header__tagline">Locally Owned • Veteran-Owned • Eco-Friendly Hybrid Fleet</p>
+                    <div class="brand-name">Sympawthy LLC</div>
+                    <div class="brand-tagline">Locally Owned · Veteran-Owned</div>
+                    <div class="brand-eco">Eco-Friendly Hybrid Fleet</div>
                 </div>
             </div>
             <nav class="header__nav-links" id="navLinks">
